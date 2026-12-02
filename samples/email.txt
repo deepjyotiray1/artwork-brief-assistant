@@ -1,0 +1,31 @@
+From: Maya Lin <maya.lin@suncrestfoods.example>
+To: Brand Management <brand@suncrestfoods.example>
+Subject: Q2 Artwork Revisions — Honey Almond Crunch Granola (SKU #SC-HAC-02)
+
+Hi team,
+
+Please brief the design agency on the upcoming Q2 packaging refresh for Honey Almond Crunch Granola. Here are the changes from Product & Operations:
+
+1. Pack Size Downsize (Front Panel):
+   Update the current 450g net weight in the bottom-right box to "350g (12.3 oz)".
+
+2. Sweetener Reformulation (Front & Ingredients):
+   We are replacing wildflower honey with organic maple syrup so the SKU is vegan-friendly.
+   - Change the product title from "HONEY ALMOND CRUNCH GRANOLA" to "MAPLE ALMOND CRUNCH GRANOLA".
+   - Update the front subtitle to "Toasted Jumbo Oats, Pure Maple Syrup & Roasted Almonds".
+   - Under the brand banner, replace the tagline with "Small-Batch Baked • Pure Maple Sweetened".
+   - In the back-panel ingredient list, replace "wildflower honey (14%)" with "organic maple syrup".
+
+3. Front Claims & Badges:
+   - Replace the "WHOLE GRAIN / 32g per serving" claim pill with "WHOLE GRAIN / 30g per serving".
+   - Add a new front claim badge reading "100% PLANT-BASED".
+   - Remove the "NON-GMO PROJECT VERIFIED" badge completely for this print run while our renewal paperwork is under review.
+
+4. Barcode Area (Back Panel):
+   Please remove the old EAN-13 barcode digits and bars and leave the barcode box blank for now — GS1 has not issued our new 350g SKU barcode yet.
+
+Let me know once the agency brief is ready for sign-off.
+
+Thanks,
+Maya
+Product Development Lead, Suncrest Foods
