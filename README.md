@@ -79,7 +79,7 @@ flowchart TD
    Edit `.env.local`:
    ```env
    GEMINI_API_KEY=your_gemini_api_key_here
-   GEMINI_MODEL=gemini-2.5-flash
+   GEMINI_MODEL=gemini-3.1-flash-lite
    ```
 
 3. **Start the development server**:
@@ -97,19 +97,3 @@ flowchart TD
    # With `npm run dev` running in another terminal:
    npm run test:extract-artwork
    ```
-
----
-
-## Demo Script (Under 2 Minutes)
-
-1. **0:00–0:20 — Load Sample & Run Pipeline (Step 1)**:
-   - Open `http://localhost:3000` and click **Load sample**. Point out the multi-panel Suncrest Oats granola pack (`front`, `side gusset`, `back`) and the product-team email requesting a `350g` downsize, honey-to-maple swap, `100% PLANT-BASED` badge, Non-GMO badge removal, and blank barcode area.
-   - Click **Extract & Analyze →** and highlight the live per-step loading cards (`1. Extract Artwork`, `2. Extract Changes`, `3. Analyze Impact`).
-2. **0:20–0:55 — Triage Questions & Re-run `/api/finalize` (Step 2)**:
-   - Briefly show the verbatim extracted email changes (`replace`, `add`, `remove`, `leave_blank`).
-   - Focus on **Questions for you**: point out the detected **Conflict** (email says `450g` vs. artwork showing `400g (14.1 oz)`, plus plant-based vs. milk/allergen check) and **Missing Info** (recalculated nutrition values for the maple reformulation).
-   - Pick an option button or type answers, then click **Apply Answers & Re-run /api/finalize** to show answers recorded as `source="user_answer"`. Click **Continue to Review Table →**.
-3. **0:55–1:45 — Review Brief, Trust Signals & Export (Step 3)**:
-   - Hover a row to highlight its region on the **Artwork Reference** image (when bounding-box coordinates are present).
-   - Point out the **Confidence** badge, **"needs human check"** flag on rows `< 0.7`, **Implied** tags, and the **"How this was derived"** tooltip showing the underlying email quote or artwork text.
-   - Click **Accept**, **Edit** (inline), or **Reject** across all rows to unlock the **Finalize** button, click **Finalize**, and trigger **Export CSV** and **Print / Save PDF** alongside the **Do NOT change** list.
