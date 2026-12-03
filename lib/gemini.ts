@@ -28,6 +28,67 @@ export class LlmValidationError extends Error {
   }
 }
 
+export class GeminiTransientError extends Error {
+  readonly statusCode: 429 | 503;
+
+  constructor(message: string, statusCode: 429 | 503) {
+    super(message);
+    this.name = "GeminiTransientError";
+    this.statusCode = statusCode;
+  }
+}
+
+function parseGeminiErrorInfo(err: unknown): {
+  message: string;
+  statusCode?: number;
+  isTransient: boolean;
+} {
+  const raw = err instanceof Error ? err.message : String(err);
+  let extractedMessage = raw;
+  let statusCode: number | undefined;
+
+  // @google/genai often throws Error with a JSON string message
+  try {
+    const parsed = JSON.parse(raw) as {
+      error?: { code?: number; message?: string; status?: string };
+    };
+    if (parsed?.error) {
+      if (typeof parsed.error.code === "number") {
+        statusCode = parsed.error.code;
+      }
+      if (typeof parsed.error.message === "string") {
+        extractedMessage = parsed.error.message;
+      }
+    }
+  } catch {
+    // Keep raw message if not JSON
+  }
+
+  const lower = `${raw} ${extractedMessage}`.toLowerCase();
+  const is503 =
+    statusCode === 503 ||
+    lower.includes("503") ||
+    lower.includes("unavailable") ||
+    lower.includes("high demand") ||
+    lower.includes("overloaded");
+  const is429 =
+    statusCode === 429 ||
+    lower.includes("429") ||
+    lower.includes("resource_exhausted") ||
+    lower.includes("rate limit") ||
+    lower.includes("quota");
+
+  return {
+    message: extractedMessage,
+    statusCode: is503 ? 503 : is429 ? 429 : statusCode,
+    isTransient: is503 || is429,
+  };
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 /**
  * Reads and validates Gemini configuration from environment variables.
  * Throws MissingGeminiConfigError if GEMINI_API_KEY or GEMINI_MODEL is missing.
@@ -92,16 +153,55 @@ export async function generateValidatedJson<TSchema extends z.ZodTypeAny>(
   let lastErrorMessage = "Gemini response failed validation.";
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    const response = await ai.models.generateContent({
-      model,
-      contents: conversation,
-      config: {
-        systemInstruction: options.systemInstruction,
-        temperature: options.temperature ?? 0.1,
-        responseMimeType: "application/json",
-        responseJsonSchema,
-      },
-    });
+    const transientBackoffsMs = [1200, 2800, 5000];
+    const fallbackModel = process.env.GEMINI_FALLBACK_MODEL?.trim();
+    let response: Awaited<ReturnType<typeof ai.models.generateContent>> | null =
+      null;
+
+    for (let t = 0; t <= transientBackoffsMs.length; t++) {
+      const targetModel =
+        t === transientBackoffsMs.length &&
+        fallbackModel &&
+        fallbackModel !== model
+          ? fallbackModel
+          : model;
+      try {
+        response = await ai.models.generateContent({
+          model: targetModel,
+          contents: conversation,
+          config: {
+            systemInstruction: options.systemInstruction,
+            temperature: options.temperature ?? 0.1,
+            responseMimeType: "application/json",
+            responseJsonSchema,
+          },
+        });
+        break;
+      } catch (apiErr) {
+        const info = parseGeminiErrorInfo(apiErr);
+        if (info.isTransient && t < transientBackoffsMs.length) {
+          const jitter = Math.floor(Math.random() * 400);
+          await sleep(transientBackoffsMs[t] + jitter);
+          continue;
+        }
+        if (info.isTransient) {
+          throw new GeminiTransientError(
+            info.statusCode === 429
+              ? `Gemini rate limit reached (429): ${info.message}`
+              : `Gemini model '${targetModel}' is temporarily overloaded (503). Please click Retry in a few seconds. (${info.message})`,
+            info.statusCode === 429 ? 429 : 503,
+          );
+        }
+        throw new Error(info.message);
+      }
+    }
+
+    if (!response) {
+      throw new GeminiTransientError(
+        "Gemini service did not respond after retries. Please try again shortly.",
+        503,
+      );
+    }
 
     const rawText = response.text?.trim() ?? "";
     if (!rawText) {

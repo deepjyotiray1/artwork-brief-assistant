@@ -1,0 +1,103 @@
+import type { ActivityEntry, RevisionProject } from "@/lib/projects";
+
+export const DEMO_PROJECTS: RevisionProject[] = [
+  {
+    id: "proj-berry-crunch-q2",
+    name: "Q2 Sweetener & Weight Refresh",
+    productName: "Berry Crunch Granola",
+    sku: "SC-BCG-350",
+    category: "Breakfast & Cereal",
+    targetMarket: "United States (US)",
+    description:
+      "Downsize pouch from 400g to 350g, update berry blend claim, and refresh front nutrition callout.",
+    currentVersion: "v2.4",
+    status: "In Progress",
+    createdAt: "2026-11-28T09:15:00Z",
+    lastUpdated: "2 hours ago",
+    completedStageCount: 1,
+    isDemo: true,
+  },
+  {
+    id: "proj-oat-barista-eu",
+    name: "EU Allergen & Recycling Icon Update",
+    productName: "Velvet Oat Barista Blend",
+    sku: "NV-OAT-1000",
+    category: "Dairy & Plant-Based",
+    targetMarket: "European Union (EU)",
+    description:
+      "Add mandatory sorting symbol for Tetra Pak carton and clarify oat origin statement.",
+    currentVersion: "v3.1",
+    status: "Awaiting Approval",
+    createdAt: "2026-11-24T14:30:00Z",
+    lastUpdated: "Yesterday",
+    completedStageCount: 1,
+    isDemo: true,
+  },
+  {
+    id: "proj-citrus-electrolyte",
+    name: "Zero-Sugar Reformulation Pack",
+    productName: "Sparkling Citrus Hydration",
+    sku: "HY-CIT-330",
+    category: "Beverages",
+    targetMarket: "United Kingdom (UK)",
+    description:
+      "Replace cane sugar nutrition table with stevia-sweetened profile and HFSS compliance badge.",
+    currentVersion: "v1.8",
+    status: "Completed",
+    createdAt: "2026-11-12T11:00:00Z",
+    lastUpdated: "Nov 29, 2026",
+    completedStageCount: 1,
+    isDemo: true,
+  },
+  {
+    id: "proj-sea-salt-crackers",
+    name: "GS1 Barcode & Net Weight Transition",
+    productName: "Artisan Sea Salt Crackers",
+    sku: "CR-SEA-175",
+    category: "Snacks & Confectionery",
+    targetMarket: "Canada (CA)",
+    description:
+      "Bilingual EN/FR front-of-pack sodium symbol preparation and updated EAN-13 barcode allocation.",
+    currentVersion: "v1.0",
+    status: "Draft",
+    createdAt: "2026-12-01T16:45:00Z",
+    lastUpdated: "Dec 1, 2026",
+    completedStageCount: 1,
+    isDemo: true,
+  },
+];
+
+export const DEMO_ACTIVITIES: ActivityEntry[] = [
+  {
+    id: "act-1",
+    title: "New project created",
+    detail: "Artisan Sea Salt Crackers (CR-SEA-175) initialized for Canada (CA)",
+    timestamp: "Dec 1, 2026 • 16:45",
+    type: "created",
+    projectId: "proj-sea-salt-crackers",
+  },
+  {
+    id: "act-2",
+    title: "Artwork uploaded",
+    detail: "Berry Crunch Granola master die-line PDF staged in workspace (Demo)",
+    timestamp: "2 hours ago",
+    type: "uploaded",
+    projectId: "proj-berry-crunch-q2",
+  },
+  {
+    id: "act-3",
+    title: "AI analysis completed",
+    detail: "Velvet Oat Barista Blend change impact review generated (Demo)",
+    timestamp: "Yesterday • 18:10",
+    type: "analyzed",
+    projectId: "proj-oat-barista-eu",
+  },
+  {
+    id: "act-4",
+    title: "Revision brief approved",
+    detail: "Sparkling Citrus Hydration v1.8 signed off for prepress export (Demo)",
+    timestamp: "Nov 29, 2026 • 11:20",
+    type: "approved",
+    projectId: "proj-citrus-electrolyte",
+  },
+];

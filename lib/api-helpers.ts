@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import type { z } from "zod";
-import { LlmValidationError, MissingGeminiConfigError } from "@/lib/gemini";
+import {
+  GeminiTransientError,
+  LlmValidationError,
+  MissingGeminiConfigError,
+} from "@/lib/gemini";
 import type { ApiErrorPayload, ApiResponse, PipelineStepId } from "@/lib/types";
 
 /**
@@ -79,6 +83,14 @@ export function handleGeminiError(
 ): NextResponse<ApiResponse<never>> {
   if (err instanceof MissingGeminiConfigError) {
     return apiErrorResponse(step, 500, "MISSING_CONFIG", err.message);
+  }
+  if (err instanceof GeminiTransientError) {
+    return apiErrorResponse(
+      step,
+      err.statusCode,
+      "GEMINI_API_ERROR",
+      err.message,
+    );
   }
   if (err instanceof LlmValidationError) {
     return apiErrorResponse(

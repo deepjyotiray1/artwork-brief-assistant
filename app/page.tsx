@@ -1,5 +1,5 @@
-import { ArtworkBriefApp } from "@/components/ArtworkBriefApp";
+import { DashboardOverview } from "@/components/DashboardOverview";
 
 export default function Home() {
-  return <ArtworkBriefApp />;
+  return <DashboardOverview />;
 }
