@@ -379,6 +379,37 @@ All API routes run under Next.js App Router (`app/api/*`). Authentication is cur
 | `POST` | `/api/finalize` | Legacy `/brief-assistant` Step 4 brief synthesis with user answers | JSON |
 | `GET` | `/api/sample` | Serves bundled `samples/granola-pack-sample.png` & `samples/email.txt` | None |
 
+### Common Envelope & Error Responses
+
+- **Required Role / Auth**: `None` (no session auth is currently enforced).
+- **Success Envelope** (new platform routes): `{ "ok": true, "data": { ... } }`
+- **Error Envelope**: `{ "ok": false, "error": { "code": "...", "message": "...", "details?": ... } }`
+  - `400 INVALID_REQUEST` — Malformed JSON/`multipart/form-data`, unsupported image MIME/magic bytes, >12 pages, >20 MB/page, or Zod validation failure (`details` contains flattened Zod errors).
+  - `500 MISSING_CONFIG` — `GEMINI_API_KEY` or `GEMINI_MODEL` not set in server environment.
+  - `429 RATE_LIMIT` / `503 GEMINI_UNAVAILABLE` — Upstream Gemini quota or transient overload after automatic retries/fallback.
+  - `502 LLM_VALIDATION_ERROR` / `GEMINI_API_ERROR` — Gemini JSON output failed Zod schema validation (`maxRetries: 1`) or upstream API error.
+
+### Core Pipeline Endpoint Contracts
+
+- **`POST /api/artwork-intelligence`** (Module 3)
+  - **Request** (`multipart/form-data`): `payload` JSON string (`{ projectId, productName?, sku?, targetMarket?, pages: AnalyzedPageMetadata[], nativeTextBlocks: ExtractedTextBlock[], ocrBlocks: ExtractedTextBlock[] }`) + image parts `page_1`..`page_N` (`image/png | image/jpeg | image/webp`, max `12` pages, `20 MB`/page).
+  - **Response (`200`)**: `{ ok: true, data: { elements, panels, summary, modelUsed } }`.
+- **`POST /api/change-impact`** (Module 4)
+  - **Request** (`application/json`): `{ projectId, productName?, sku?, targetMarket?, changeRequestText, artworkElements, specification }`.
+  - **Response (`200`)**: `{ ok: true, data: { parsedRequests, findings, conflicts, missingInfo, summary, modelUsed } }`.
+- **`POST /api/clarifications/validate`** (Clarification Engine)
+  - **Request** (`application/json`): `{ projectId, question: { id, category, question_title, question_text, related_element_id, related_element_name, related_finding_ids, current_known_value, supporting_instruction }, submittedAnswer, answerUnavailable, testMode?, changeRequestText, specification, confirmedOtherAnswers, relatedFindings }`.
+  - **Response (`200`)**: `{ ok: true, data: { validation: { validated_at, is_consistent, recommended_status ("answered" | "needs_review"), spec_comparison, request_comparison, contradictions, regulatory_flags, format_checks, summary }, suggested_finding_updates } }`. When `answerUnavailable: true`, returns `needs_review` without calling Gemini; when `testMode: true` on non-empty answers, returns `answered` tagged `TEST DATA - NOT FOR PRODUCTION`.
+- **`POST /api/revision-brief`** (Module 7 / Stage 5)
+  - **Request** (`application/json`): `{ projectId, projectName, productName, sku, targetMarket, currentVersion, changeRequestText, artworkElements, specification, findings, conflicts, missingInfo, clarifications }`.
+  - **Response (`200`)**: `{ ok: true, data: { proposed_version, revision_summary, reason_for_revision, executive_summary, instructions, panel_groups, downstream_dependencies, unresolved_items, checklist, modelUsed } }`.
+- **`POST /api/artwork-editing/plan`** (Module 8 / Stage 6)
+  - **Request** (`application/json`): `{ projectId, sku, revisionVersionLabel, pages: EditPlanPageMeta[], approvedInstructions: EditPlanInstructionInput[] }`.
+  - **Response (`200`)**: `{ ok: true, data: { plans: [{ instructionId, intent ("text_replace" | "text_clear" | "visual_replace" | "complex_manual"), preferred_alignment, multiline_wrap, safety_notes }], modelUsed } }`.
+- **`POST /api/verification/analyze`** (Module 9 / Stage 7)
+  - **Request** (`application/json`): `{ projectId, productName, sku, targetMarket, originalVersionLabel, revisedVersionLabel, instructionVerifications, packagingChecks, manualInterventionItems, unintendedDiffCount }`.
+  - **Response (`200`)**: `{ ok: true, data: { executive_assessment, findings, modelUsed } }`.
+
 ---
 
 ## 8. Database & Persistence Architecture
@@ -446,10 +477,11 @@ npm run build
 npm run test:extract-artwork
 ```
 
-### Latest Observed Verification Scope in Workspace
-- `npx tsc --noEmit`, `npm run lint`, and `npm run build` pass cleanly (`0` errors, `0` warnings; all 34 Next.js routes built).
-- Core PDF editing (`pdf-lib`), Revision Brief normalization/blocking, and Quality Verification deterministic checks were verified against synthetic vector and scanned sample PDFs via Node (`--experimental-strip-types`), alongside live `next start` HTTP checks on all `/api/*` and page routes.
-- **Note**: Full end-to-end automated Playwright browser UI suites (`@playwright/test`) are not installed in `package.json`; interactive browser IndexedDB and canvas drag/zoom behavior should be exercised manually in the UI.
+### Verified Build & Check Scope
+- `npx tsc --noEmit` passes (`exit code 0`).
+- `npm run lint` passes (`exit code 0`).
+- `npm run build` passes (`exit code 0`, generating all `34/34` App Router routes across Static `○`, Partial Prerender `◐`, and Dynamic `ƒ`).
+- **Note**: Live Gemini API integration tests (`npm run test:extract-artwork`) require a running dev/prod server and valid `GEMINI_API_KEY`. Full end-to-end automated Playwright browser UI suites (`@playwright/test`) are not installed in `package.json`; interactive browser IndexedDB, PDF rendering/editing, and canvas drag/zoom flows are tested manually in the UI.
 
 ---
 
