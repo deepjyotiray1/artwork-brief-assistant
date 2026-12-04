@@ -409,4 +409,179 @@ export function DownloadIcon(props: IconProps) {
   );
 }
 
+export function MousePointerIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z" />
+      <path d="m13 13 6 6" />
+    </BaseIcon>
+  );
+}
+
+export function HandIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2" />
+      <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2" />
+      <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8" />
+      <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+    </BaseIcon>
+  );
+}
+
+export function TypeIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <polyline points="4 7 4 4 20 4 20 7" />
+      <line x1="9" x2="15" y1="20" y2="20" />
+      <line x1="12" x2="12" y1="4" y2="20" />
+    </BaseIcon>
+  );
+}
+
+export function SquareIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect width="16" height="16" x="4" y="4" rx="2" />
+    </BaseIcon>
+  );
+}
+
+export function ImageIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+      <circle cx="9" cy="9" r="2" />
+      <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+    </BaseIcon>
+  );
+}
+
+export function Undo2Icon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+    </BaseIcon>
+  );
+}
+
+export function Redo2Icon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="m15 14 5-5-5-5" />
+      <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" />
+    </BaseIcon>
+  );
+}
+
+export function CopyIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+    </BaseIcon>
+  );
+}
+
+export function GroupIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M3 7V5c0-1.1.9-2 2-2h2" />
+      <path d="M17 3h2c1.1 0 2 .9 2 2v2" />
+      <path d="M21 17v2c0 1.1-.9 2-2 2h-2" />
+      <path d="M7 21H5c-1.1 0-2-.9-2-2v-2" />
+      <rect width="7" height="5" x="7" y="7" rx="1" />
+      <rect width="7" height="5" x="10" y="12" rx="1" />
+    </BaseIcon>
+  );
+}
+
+export function UngroupIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect width="8" height="6" x="5" y="4" rx="1" />
+      <rect width="8" height="6" x="11" y="14" rx="1" />
+    </BaseIcon>
+  );
+}
+
+export function GridIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect width="18" height="18" x="3" y="3" rx="2" />
+      <path d="M3 9h18" />
+      <path d="M3 15h18" />
+      <path d="M9 3v18" />
+      <path d="M15 3v18" />
+    </BaseIcon>
+  );
+}
+
+export function AlignLeftIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <line x1="21" x2="3" y1="6" y2="6" />
+      <line x1="15" x2="3" y1="12" y2="12" />
+      <line x1="17" x2="3" y1="18" y2="18" />
+    </BaseIcon>
+  );
+}
+
+export function AlignCenterIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <line x1="21" x2="3" y1="6" y2="6" />
+      <line x1="17" x2="7" y1="12" y2="12" />
+      <line x1="19" x2="5" y1="18" y2="18" />
+    </BaseIcon>
+  );
+}
+
+export function AlignRightIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <line x1="21" x2="3" y1="6" y2="6" />
+      <line x1="21" x2="9" y1="12" y2="12" />
+      <line x1="21" x2="7" y1="18" y2="18" />
+    </BaseIcon>
+  );
+}
+
+export function SaveIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+      <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" />
+      <path d="M7 3v4a1 1 0 0 0 1 1h7" />
+    </BaseIcon>
+  );
+}
+
+export function UnlockIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+    </BaseIcon>
+  );
+}
+
+export function ArrowUpIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="m18 15-6-6-6 6" />
+    </BaseIcon>
+  );
+}
+
+export function ArrowDownIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="m6 9 6 6 6-6" />
+    </BaseIcon>
+  );
+}
+
+
 

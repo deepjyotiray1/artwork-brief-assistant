@@ -1,13 +1,29 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { ArtworkEditingWorkspace } from "@/components/artwork-editing/ArtworkEditingWorkspace";
 
 function ProjectArtworkEditingRouteInner() {
   const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
   const projectId = typeof params?.id === "string" ? params.id : "";
-  return <ArtworkEditingWorkspace lockedProjectId={projectId} />;
+  const rawTab = searchParams.get("tab");
+  const initialTab =
+    rawTab === "editor" ||
+    rawTab === "comparison" ||
+    rawTab === "details" ||
+    rawTab === "history"
+      ? rawTab
+      : undefined;
+  const initialElementId = searchParams.get("elementId") ?? undefined;
+  return (
+    <ArtworkEditingWorkspace
+      lockedProjectId={projectId}
+      initialTab={initialTab}
+      initialElementId={initialElementId}
+    />
+  );
 }
 
 export default function ProjectArtworkEditingPage() {

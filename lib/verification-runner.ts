@@ -2,6 +2,8 @@
 
 import { checkArtworkEditingPrerequisites } from "@/lib/artwork-editing-runner";
 import { artworkEditStorage } from "@/lib/artwork-editing-storage";
+import { editableArtworkStorage } from "@/lib/editable-artwork-storage";
+import type { EditableArtworkDocument } from "@/lib/editable-artwork-types";
 import type {
   StoredEditedArtworkVersion,
   StoredEditedRenderedPage,
@@ -226,6 +228,19 @@ export async function runQualityVerificationPipeline(params: {
     prereq.revisedPdfBlob.arrayBuffer(),
   ]);
 
+  let editableDocument: EditableArtworkDocument | null = null;
+  try {
+    const editableState = await editableArtworkStorage.loadProjectDocuments(
+      project.id,
+    );
+    editableDocument =
+      editableState.history.find(
+        (d) => d.linkedEditedPdfId === prereq.editedVersion?.editId,
+      ) ?? editableState.activeDocument;
+  } catch {
+    editableDocument = null;
+  }
+
   const detResult = await runDeterministicQualityVerification({
     originalPdfBytes: new Uint8Array(origBuf),
     revisedPdfBytes: new Uint8Array(revBuf),
@@ -234,6 +249,7 @@ export async function runQualityVerificationPipeline(params: {
     editedVersion: prereq.editedVersion,
     revisedTextBlocks,
     unintendedDiffRegions: unintendedDiffs.slice(0, 8),
+    editableDocument,
   });
 
   // 4. Contextual AI Quality Analysis via Gemini (never overrides deterministic blockers)

@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import {
   AlertCircleIcon,
   CheckIcon,
   CrosshairIcon,
+  EditIcon,
   XIcon,
 } from "@/components/icons";
 import type {
@@ -24,6 +26,7 @@ interface DetectionDetailsPanelProps {
     status: HumanReviewStatus,
     note?: string,
   ) => void;
+  editElementHref?: string;
   isFullScreen?: boolean;
 }
 
@@ -63,6 +66,7 @@ export function DetectionDetailsPanel({
   element,
   onLocateOnArtwork,
   onUpdateStatus,
+  editElementHref,
   isFullScreen = false,
 }: DetectionDetailsPanelProps) {
   const [noteDraft, setNoteDraft] = useState(element?.human_note ?? "");
@@ -120,17 +124,28 @@ export function DetectionDetailsPanel({
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onLocateOnArtwork(element)}
-          disabled={!element.bounding_box}
-          className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
-        >
-          <CrosshairIcon className="h-3.5 w-3.5" />
-          {element.bounding_box
-            ? "Locate on Artwork"
-            : "Location Uncertain (No Bounding Box)"}
-        </button>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => onLocateOnArtwork(element)}
+            disabled={!element.bounding_box}
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+          >
+            <CrosshairIcon className="h-3.5 w-3.5" />
+            {element.bounding_box
+              ? "Locate on Artwork"
+              : "Location Uncertain"}
+          </button>
+          {editElementHref && (
+            <Link
+              href={editElementHref}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+            >
+              <EditIcon className="h-3.5 w-3.5" />
+              Edit Element
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Scrollable Body */}

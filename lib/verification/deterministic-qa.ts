@@ -9,6 +9,8 @@ import type {
   RevisionChangeInstruction,
   StoredRevisionBrief,
 } from "@/lib/revision-brief-types";
+import type { EditableArtworkDocument } from "@/lib/editable-artwork-types";
+import { inspectDocumentPreservation } from "@/lib/editable-artwork/design-preservation";
 import { computeQaDashboardMetrics } from "@/lib/verification/qa-rules";
 import type {
   QaDashboardMetrics,
@@ -27,6 +29,7 @@ export interface DeterministicQaInput {
   editedVersion: StoredEditedArtworkVersion;
   revisedTextBlocks: ExtractedTextBlock[];
   unintendedDiffRegions?: VisualDiffRegion[];
+  editableDocument?: EditableArtworkDocument | null;
 }
 
 export interface DeterministicQaOutput {
@@ -121,7 +124,20 @@ export async function runDeterministicQualityVerification(
     editedVersion,
     revisedTextBlocks,
     unintendedDiffRegions = [],
+    editableDocument = null,
   } = input;
+
+  const editablePreservation = editableDocument
+    ? inspectDocumentPreservation(editableDocument)
+    : null;
+  const editableDielineCount = editableDocument
+    ? editableDocument.pages.reduce(
+        (acc, p) =>
+          acc +
+          p.elements.filter((e) => "isDieline" in e && e.isDieline).length,
+        0,
+      )
+    : 0;
 
   const findings: QaFinding[] = [];
   const pushFinding = (f: Omit<QaFinding, "findingId">) => {
@@ -678,15 +694,20 @@ export async function runDeterministicQualityVerification(
     });
   }
 
+  const totalFontSubstitutions =
+    fontSubstitutionCount + (editablePreservation?.fontSubstitutedCount ?? 0);
+  const totalOverflowErrors =
+    overflowErrorCount + (editablePreservation?.manualRequiredCount ?? 0);
+
   const fontCheck: QaPackagingCheckItem = {
     id: "CHK-QA-05",
     category: "Font consistency and text substitution",
-    status: fontSubstitutionCount > 0 ? "warning" : "passed",
+    status: totalFontSubstitutions > 0 ? "warning" : "passed",
     summary:
-      fontSubstitutionCount > 0
-        ? `${fontSubstitutionCount} text element(s) used StandardFont substitution; confirm brand typography match.`
+      totalFontSubstitutions > 0
+        ? `${totalFontSubstitutions} text element(s) used font substitution; confirm brand typography match.`
         : "Consistent font metrics across applied text revisions.",
-    evidence: `${fontSubstitutionCount} font substitution warning(s) recorded by PDF engine.`,
+    evidence: `${fontSubstitutionCount} PDF engine warning(s)${editableDocument ? `; ${editablePreservation?.fontSubstitutedCount ?? 0} editable model font substitution(s) (${editableDocument.versionLabel})` : ""}.`,
     affectedInstructionIds: approvedInstructions
       .filter((i) =>
         editResultById.get(i.id)?.warnings.some((w) => /substituted/i.test(w)),
@@ -694,7 +715,7 @@ export async function runDeterministicQualityVerification(
       .map((i) => i.id),
     affectedPageNumbers: [1],
     reviewStatus:
-      fontSubstitutionCount > 0 ? "Pending Manual Review" : "Verified",
+      totalFontSubstitutions > 0 ? "Pending Manual Review" : "Verified",
     reviewerComment: "",
   };
 
@@ -702,19 +723,19 @@ export async function runDeterministicQualityVerification(
     id: "CHK-QA-06",
     category: "Text overflow, clipping and overlapping elements",
     status:
-      overflowErrorCount > 0 ||
+      totalOverflowErrors > 0 ||
       instructionVerifications.some((v) => !v.matchesApprovedContent)
         ? "failed"
-        : wrappingCount > 0
+        : wrappingCount > 0 || (editablePreservation?.wrappedFittedCount ?? 0) > 0
           ? "warning"
           : "passed",
     summary:
-      overflowErrorCount > 0
-        ? `${overflowErrorCount} element(s) could not fit inside bounding box without overflowing.`
-        : wrappingCount > 0
-          ? `${wrappingCount} multiline wrapping/scaling adjustment(s) applied; verify readability.`
+      totalOverflowErrors > 0
+        ? `${totalOverflowErrors} element(s) exceeded bounding box / require manual layout review.`
+        : wrappingCount > 0 || (editablePreservation?.wrappedFittedCount ?? 0) > 0
+          ? `${wrappingCount + (editablePreservation?.wrappedFittedCount ?? 0)} multiline wrapping/scaling adjustment(s) applied; verify readability.`
           : "All applied revisions fit cleanly within bounding boxes without overlapping neighboring text.",
-    evidence: `Overflow blocked: ${overflowErrorCount}; Wrapped/scaled: ${wrappingCount}.`,
+    evidence: `Overflow/Manual: ${totalOverflowErrors}; Wrapped/scaled: ${wrappingCount + (editablePreservation?.wrappedFittedCount ?? 0)}.`,
     affectedInstructionIds: approvedInstructions
       .filter(
         (i) =>
@@ -796,7 +817,7 @@ export async function runDeterministicQualityVerification(
         : unintendedDiffRegions.length > 0
           ? `${unintendedDiffRegions.length} minor visual change(s) detected outside edited regions.`
           : "All dielines, panel structure, and unchanged artwork elements preserved.",
-    evidence: `Damaged unchanged: ${damagedUnchangedCount}; Unintended visual diffs: ${unintendedDiffRegions.length}.`,
+    evidence: `Damaged unchanged: ${damagedUnchangedCount}; Unintended visual diffs: ${unintendedDiffRegions.length}${editableDocument ? `; Editable doc ${editableDocument.versionLabel} (${editableDielineCount} dieline path(s))` : ""}.`,
     affectedInstructionIds: [],
     affectedPageNumbers: revDims.map((d) => d.page),
     reviewStatus:

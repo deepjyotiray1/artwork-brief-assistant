@@ -78,10 +78,11 @@ flowchart TD
 
 ### Key Design Decisions
 
-1. **Client-Side Binary Persistence (IndexedDB)**: Uploaded PDFs, rendered high-DPI PNG pages, revised PDFs, and pixel heatmaps are stored locally in browser **IndexedDB** (`7` isolated databases) so large artwork files remain client-side without external cloud storage setup during local evaluation.
+1. **Client-Side Binary Persistence (IndexedDB)**: Uploaded PDFs, rendered high-DPI PNG pages, revised PDFs, pixel heatmaps, editable artwork documents, and authorized brand fonts are stored locally in browser **IndexedDB** (`8` isolated databases) so large artwork files remain client-side without external cloud storage setup during local evaluation.
 2. **Server-Side AI Proxy (`/api/*`)**: All Google Gemini SDK calls execute exclusively inside Next.js App Router API routes (`lib/gemini.ts`) so `GEMINI_API_KEY` is never exposed to the browser bundle.
 3. **Immutable History & Source Fingerprinting**: Upstream changes (replacing an artwork PDF, editing a spec, updating clarification answers) compute source fingerprints and automatically flag downstream analyses/briefs/edits/QA reports as `Outdated`, while keeping finalized `Approved` snapshots immutable.
-4. **Full-Screen Focus Without Remounting**: Both Module 3 (Artwork Canvas Inspector) and Module 6 (Before/After Comparison Viewer) expand via a shared fixed-viewport focus wrapper (`lib/use-fullscreen-focus.ts`), preserving zoom, pan, active page, overlays, and selection state cleanly.
+4. **Full-Screen Focus Without Remounting**: Module 3 (Artwork Canvas Inspector), Module 6 (Before/After Comparison Viewer), and the Internal Editable Artwork Editor (`fixed inset-0 z-[100]`) use a shared focus hook (`lib/use-fullscreen-focus.ts`), hiding surrounding chrome while preserving zoom, pan, active page, overlays, and selection state cleanly.
+5. **Structured Editable Artwork Model (JSON + SVG + PDF)**: Original immutable PDFs convert into Zod-validated `EditableArtworkDocument` records with per-page `pt` coordinates, 7 element types (`text`, `image`, `shape`, `path`, `group`, `background`, `imported_pdf`), and unified exports to SVG, print-ready PDF, and JSON from the same saved state.
 
 ---
 
@@ -93,11 +94,12 @@ flowchart TD
 |---|---|---|---|
 | **Stage 1: Project Setup & Dashboard** | Implemented | `/`, `/projects`, `/projects/new`, `/settings` | Enterprise dashboard KPIs, project creation modal/page, search/filtering, demo reset (`localStorage` + seed demo SKUs). |
 | **Stage 2: File Upload & Ingestion** | Implemented | `/projects/[id]` | Magic-byte + extension validation (`PDF` up to 25 MB, `XLSX/XLS/PDF` up to 10 MB, `EML/TXT` up to 5 MB), persistent IndexedDB storage, inline previews. |
-| **Stage 3: AI Artwork Intelligence** | Implemented | `/projects/[id]/artwork`, `/intelligence/artwork-analysis` | `pdfjs-dist` geometry/text extraction, `tesseract.js` OCR fallback, Gemini Vision classification, interactive canvas zoom/pan, category overlays, **Full-Screen Focus Mode**. |
+| **Stage 3: AI Artwork Intelligence** | Implemented | `/projects/[id]/artwork`, `/intelligence/artwork-analysis` | `pdfjs-dist` geometry/text extraction, `tesseract.js` OCR fallback, Gemini Vision classification, interactive canvas zoom/pan, category overlays, **Full-Screen Focus Mode**, one-click **Edit Element** jump to Internal Studio. |
 | **Stage 4: AI Change Impact Analysis** | Implemented | `/projects/[id]/change-impact`, `/intelligence/change-impact` | Spreadsheet/PDF spec parsing (`xlsx` + `pdfjs-dist`), 2-stage Gemini parser + impact reasoning, direct vs implied dependencies, interactive SVG graph, conflict & missing info triage. |
 | **Clarification Resolution Engine** | Implemented | `/projects/[id]/clarifications`, `/intelligence/clarifications` | Dependency-ordered clarification queue, AI + deterministic GS1 Mod-10 validation, `Mark Unavailable`, opt-in **Test Mode**, and **Accept Anyway** override controls. |
 | **Stage 5: AI Revision Brief & Approval** | Implemented | `/projects/[id]/revision-brief`, `/intelligence/revision-briefs`, `/quality/revision-history` | Multi-source Revision Brief synthesis, Original vs Proposed diff editing (`change_history`), per-item approval, critical blocker gating, immutable versions, 10-section Brief PDF (`jspdf`). |
 | **Stage 6: Automated PDF Artwork Editing** | Implemented | `/projects/[id]/artwork-editing`, `/intelligence/artwork-editing` | Gemini edit-intent planner + deterministic `pdf-lib` editor, sampled background color patches, font matching, overflow protection, authorized PNG/JPG visual embed, side-by-side & Full-Screen viewer, versioned outputs (`v1.1`, `v1.2`), Change Report PDF. |
+| **Internal Editable Artwork Editor & Design Preservation** | Implemented | `/projects/[id]/artwork-editing?tab=editor` | PDF-to-editable JSON+SVG converter (`fully_editable`, `partially_editable`, `manual_reconstruction_required`), Figma-like 4-panel studio (Toolbar, Layers Panel, SVG Canvas, Properties Inspector), `originalStyleSnapshot` preservation, brand fonts, Undo/Redo, **Full-Screen Studio**, **AI Apply Brief** (`/api/artwork-editing/editable-plan`), SVG/PDF/JSON export & Module 9 sync. |
 | **Stage 7: Visual Comparison & QA Verification** | Implemented | `/projects/[id]/verification`, `/quality/verification` | Independent revised PDF text extraction, pixel-difference heatmap (`16x16` grid classification), 10 packaging quality checks, Module 8 warning/manual triage, Gemini QA findings, critical blocker score cap, Human QA sign-off, 10-section QA Report PDF. |
 | **Standalone 4-Stage AI Brief Prototype** | Preserved | `/brief-assistant` | Original standalone granola image + email 4-step Gemini wizard (`/api/extract-artwork`, `/api/extract-changes`, `/api/analyze`, `/api/finalize`, `/api/sample`). |
 
@@ -120,7 +122,7 @@ flowchart TD
 | **Backend / API** | Next.js Route Handlers (`app/api/*`) | Next.js `16.4.6` | REST endpoints proxying Gemini requests, schema validation, and deterministic response normalization. |
 | **Validation & Contracts** | Zod | `^4.6.7` | Runtime validation of API payloads and LLM JSON outputs via `z.toJSONSchema()`. |
 | **AI / LLM Integration** | Google Gemini API (`@google/genai`) | `^3.6.1` | Multimodal artwork inspection, impact reasoning, clarification generation/validation, brief synthesis, edit planning, and QA analysis. |
-| **Client Database** | Browser IndexedDB + `localStorage` | Web Standard | Project-isolated binary/structured storage (`7` IndexedDB databases) + project metadata cache (`localStorage`). |
+| **Client Database** | Browser IndexedDB + `localStorage` | Web Standard | Project-isolated binary/structured storage (`8` IndexedDB databases) + project metadata/UI preferences cache (`localStorage`). |
 | **PDF & Document Processing** | `pdfjs-dist`, `pdf-lib`, `jspdf`, `jspdf-autotable` | `6.5.438`, `1.17.1`, `4.2.1`, `5.0.9` | Native PDF text/geometry extraction & PNG rendering (`pdfjs-dist`), non-destructive PDF editing (`pdf-lib`), Brief/Edit/QA report generation (`jspdf` + `jspdf-autotable`). |
 | **OCR & Spreadsheets** | `tesseract.js`, `xlsx` (SheetJS) | `^7.0.0`, `^0.18.5` | Client-side OCR fallback for scanned/outlined packaging PDFs; Excel `.xlsx`/`.xls` specification parsing. |
 | **Authentication** | None (Static Demo Profile) | N/A | Placeholder workspace header identity (`BM / Brand Ops`) and reviewer name text inputs; no auth provider or session tokens. |
@@ -242,7 +244,7 @@ artwork-brief-assistant/
 │   │       ├── change-impact/page.tsx          # Module 4: AI Change Impact dashboard
 │   │       ├── clarifications/page.tsx         # Clarification & Missing Info resolution
 │   │       ├── revision-brief/page.tsx         # Module 7: Revision Brief & approval gate
-│   │       ├── artwork-editing/page.tsx        # Module 8: Automated PDF artwork editing
+│   │       ├── artwork-editing/page.tsx        # Module 8: Automated PDF editing & Internal Studio (?tab=editor)
 │   │       └── verification/page.tsx           # Module 9: Visual diff & quality verification
 │   ├── intelligence/                           # Cross-project switcher views for Intelligence modules
 │   │   ├── artwork-analysis/page.tsx
@@ -261,7 +263,9 @@ artwork-brief-assistant/
 │       │   ├── generate/route.ts               # Synthesize dependency-ordered clarification questions
 │       │   └── validate/route.ts               # Validate user answers + Test Mode support
 │       ├── revision-brief/route.ts             # Module 7 structured Revision Brief generator
-│       ├── artwork-editing/plan/route.ts       # Module 8 Gemini edit-intent classifier
+│       ├── artwork-editing/
+│       │   ├── plan/route.ts                   # Module 8 Gemini edit-intent classifier
+│       │   └── editable-plan/route.ts          # Gemini editable-element ID edit plan generator
 │       ├── verification/analyze/route.ts       # Module 9 Gemini contextual QA auditor
 │       ├── extract-artwork/route.ts            # Legacy brief-assistant step 1
 │       ├── extract-changes/route.ts            # Legacy brief-assistant step 2
@@ -278,6 +282,7 @@ artwork-brief-assistant/
 │   ├── clarifications/                         # ClarificationCard + Test Mode + Validation reports
 │   ├── revision-brief/                         # Module 7 ComparisonTable, DetailPanel, PdfPreview, History
 │   ├── artwork-editing/                        # Module 8 BeforeAfterComparisonViewer + Full-Screen + Modal
+│   ├── artwork-editor/                         # Figma-like Internal Artwork Editor (Toolbar, Layers, Canvas, Properties)
 │   ├── verification/                           # Module 9 VisualDiffComparisonViewer + QA Workspace
 │   └── ArtworkBriefApp.tsx & Step*.tsx         # Preserved /brief-assistant wizard components
 ├── lib/
@@ -293,6 +298,7 @@ artwork-brief-assistant/
 │   ├── clarifications-*.ts & lib/clarifications/# Clarification engine types, schemas, validator, storage
 │   ├── revision-brief-*.ts & lib/revision-brief/# Module 7 storage, approval rules, jsPDF brief generator
 │   ├── artwork-editing-*.ts, lib/pdf-editor.ts & lib/artwork-editing/ # Module 8 pdf-lib editor & report PDF
+│   ├── editable-artwork-*.ts, lib/pdf-to-editable.ts & lib/editable-artwork/ # Structured JSON/SVG model, PDF converter, preservation, AI executor & SVG/PDF export
 │   ├── verification-*.ts & lib/verification/   # Module 9 pixel-diff, deterministic QA, storage, QA PDF
 │   └── schemas.ts, types.ts, prompts.ts, export-brief.ts, api-helpers.ts # Legacy /brief-assistant libs
 ├── public/
@@ -301,7 +307,9 @@ artwork-brief-assistant/
 │   ├── email.txt                               # Bundled granola revision email sample
 │   └── granola-pack-sample.png                 # Bundled packaging artwork PNG sample
 ├── scripts/
-│   └── test-extract-artwork.mjs                # Live API test script for /api/extract-artwork
+│   ├── test-extract-artwork.mjs                # Live API test script for /api/extract-artwork
+│   ├── test-editable-artwork.ts                # 7-group unit/integration suite for Editable Artwork Engine
+│   └── ts-alias-loader.mjs, ts-alias-register.mjs # Node 22 ESM @/* alias resolver for test runner
 ├── next.config.ts, tsconfig.json, eslint.config.mjs, package.json, AGENTS.md
 └── README.md
 ```
@@ -321,7 +329,7 @@ artwork-brief-assistant/
   1. `processPdfArtwork()` loads the PDF with `pdfjs-dist`, extracts normalized top-left coordinates `(0..1)` for native text spans, groups adjacent spans cleanly, counts vector/image operators, and renders pages up to `1800px` PNG blobs.
   2. Pages with sparse text (`< 3` native blocks or `< 40` chars) automatically invoke `tesseract.js` OCR (`lib/ocr-engine.ts`).
   3. Rendered page PNGs + extracted blocks are submitted to `POST /api/artwork-intelligence` where Gemini Vision classifies elements (`text | visual | panel`) across 9 categories.
-  4. `ArtworkCanvasInspector` overlays color-coded boxes and supports **Full-Screen Focus Mode** (`Maximize2Icon` / `Minimize2Icon` / `Escape`).
+  4. `ArtworkCanvasInspector` overlays color-coded boxes, supports **Full-Screen Focus Mode** (`Maximize2Icon` / `Minimize2Icon` / `Escape`), and links detected elements directly into the Internal Artwork Studio via **Edit Element** (`?tab=editor&elementId=...`).
 
 ### Module 4 — AI Change Impact Analysis
 - **Files**: `lib/spec-parser.ts`, `lib/change-impact-runner.ts`, `lib/change-impact/normalizer.ts`, `components/change-impact/*`
@@ -350,12 +358,20 @@ artwork-brief-assistant/
   3. `sampleRegionColorsFromBlob` samples perimeter background and contrasting ink colors around each bounding box.
   4. `applyRevisionBriefToPdf` (`pdf-lib`) preserves original pages/boxes/dielines, draws matched-color vector patches + wrapped WinAnsi text (scaling font size down to 65% max, blocking overflow as `manual_required`), embeds authorized user-uploaded PNG/JPEG visual replacements, increments versions (`v1.0 → v1.1 → v1.2`), renders comparison PNGs, and supports **Full-Screen Focus Mode**.
 
+### Internal Editable Artwork Editor & Design Preservation Engine (`/projects/[id]/artwork-editing?tab=editor`)
+- **Files**: `lib/editable-artwork-types.ts`, `lib/editable-artwork-schemas.ts`, `lib/editable-artwork-storage.ts`, `lib/pdf-to-editable.ts`, `lib/editable-artwork/pdf-extractor-ops.ts`, `lib/editable-artwork/editor-operations.ts`, `lib/editable-artwork/design-preservation.ts`, `lib/editable-artwork/ai-edit-executor.ts`, `lib/editable-artwork/export-engine.ts`, `components/artwork-editor/*`
+- **How it works**:
+  1. **PDF-to-Editable Conversion**: Extracts native text spans, font styles, sampled colors, vector paths/dielines, and embedded image regions from the immutable original PDF using `pdfjs-dist` (`buildEditableArtworkDocument` / `convertOriginalPdfToEditableArtwork`), reusing Module 3 analysis/rendered pages where present without re-calling Gemini. Assigns explicit conversion states: `fully_editable`, `partially_editable`, or `manual_reconstruction_required` (scanned PDFs preserve locked high-DPI raster backgrounds with clearly flagged OCR overlay regions).
+  2. **4-Panel Figma-Like Studio**: Includes `EditorToolbar` (tools `V`/`H`/`T`/`R`/`I`, Undo/Redo, Align, Group/Ungroup, Duplicate/Delete, Grid/Snap, Fit/`100%` zoom, Save Version, AI Apply Brief, Export menu, **Full-Screen Studio**), `EditorLayersPanel` (search, inline rename, visibility, lock/unlock, stacking reorder, auto-scroll sync, original-element delete confirmation), SVG `EditorCanvas` (Shift multi-select, drag-to-move with magnetic sibling/page alignment guides, 8 resize handles with image aspect lock, vector path scaling, double-click inline text editing, `Space`+drag pan, context menu, hybrid ghost-text masking), and `EditorPropertiesPanel`.
+  3. **Original Design Preservation**: Captures `originalStyleSnapshot` on extracted text elements, locks typography/color/alignment on replacements, wraps/scales down to `72%` minimum only when needed, checks neighbor bounding-box overlaps, supports authorized `.ttf`/`.otf`/`.woff`/`.woff2` Brand Font uploads (`@font-face`), and flags font substitutions or scanned overlays transparently.
+  4. **Gemini + Export Sync**: Calls `POST /api/artwork-editing/editable-plan` (`applyEditableAiOperations`) to map approved Revision Brief instructions onto exact `EditableArtworkElement.id`s with confirmation gating for ambiguous targets, and exports **Editable SVG**, **Print-Ready PDF** (`pdf-lib`, syncing into `artworkEditStorage` for Module 9 QA), and **Structured JSON** from the same saved document state.
+
 ### Module 9 (Stage 7) — Visual Comparison & Intelligent Quality Verification
 - **Files**: `lib/verification/deterministic-qa.ts`, `lib/verification/pixel-diff.ts`, `lib/verification/qa-rules.ts`, `lib/verification-storage.ts`, `lib/verification-runner.ts`, `lib/verification-pdf.ts`, `components/verification/*`
 - **How it works**:
   1. Unlocks once a non-outdated Module 8 revised PDF binary is saved.
   2. Independently extracts text blocks from the revised PDF via `pdfjs-dist` and compares Original vs Revised PNGs via `computePagePixelDiff` (generating transparent heatmap PNGs and detecting diffs outside approved boxes).
-  3. Runs deterministic PDF dimension/integrity checks + per-instruction copy match checks + **10 Packaging Quality Checks**, and imports all Module 8 manual interventions and warnings (`Pending Manual Review`).
+  3. Runs deterministic PDF dimension/integrity checks + per-instruction copy match checks + **10 Packaging Quality Checks** (including traceable `EditableArtworkDocument` preservation, font substitution, overflow, and dieline path checks when exported from the Internal Studio), and imports all Module 8 manual interventions and warnings (`Pending Manual Review`).
   4. Calls `POST /api/verification/analyze` for structured Gemini QA findings (`Critical | High | Medium | Low`). Unresolved critical blockers cap `overallQualityScore` at `64%` and block Stage 7 sign-off until resolved as `Verified` or `Accepted with Documented Exception`.
 
 ---
@@ -372,6 +388,7 @@ All API routes run under Next.js App Router (`app/api/*`). Authentication is cur
 | `POST` | `/api/clarifications/validate` | Validate submitted answer against spec/request/GS1/Test Mode | JSON (`ValidateClarificationAnswerRequestSchema`) |
 | `POST` | `/api/revision-brief` | Module 7 generate structured Packaging Revision Brief | JSON (`GenerateRevisionBriefRequestSchema`) |
 | `POST` | `/api/artwork-editing/plan` | Module 8 classify approved instructions into safe PDF intents | JSON (`GenerateEditPlanRequestSchema`) |
+| `POST` | `/api/artwork-editing/editable-plan` | Internal Studio map approved brief instructions to exact `EditableArtworkElement` IDs | JSON (`EditableAiPlanRequestSchema`) |
 | `POST` | `/api/verification/analyze` | Module 9 contextual Gemini QA finding synthesis | JSON (`GenerateQaAnalysisRequestSchema`) |
 | `POST` | `/api/extract-artwork` | Legacy `/brief-assistant` Step 1 multimodal image extraction | `multipart/form-data` (`image` file + optional `packContext`) |
 | `POST` | `/api/extract-changes` | Legacy `/brief-assistant` Step 2 email request parser | JSON (`emailText`, `artworkElements`) |
@@ -406,6 +423,9 @@ All API routes run under Next.js App Router (`app/api/*`). Authentication is cur
 - **`POST /api/artwork-editing/plan`** (Module 8 / Stage 6)
   - **Request** (`application/json`): `{ projectId, sku, revisionVersionLabel, pages: EditPlanPageMeta[], approvedInstructions: EditPlanInstructionInput[] }`.
   - **Response (`200`)**: `{ ok: true, data: { plans: [{ instructionId, intent ("text_replace" | "text_clear" | "visual_replace" | "complex_manual"), preferred_alignment, multiline_wrap, safety_notes }], modelUsed } }`.
+- **`POST /api/artwork-editing/editable-plan`** (Internal Editable Artwork Studio)
+  - **Request** (`application/json`): `{ projectId, sku, revisionVersionLabel, artworkElements, approvedInstructions }`.
+  - **Response (`200`)**: `{ ok: true, data: { operations: [{ instructionId, targetElementId, operation ("replace_text" | "clear_text" | "replace_image" | "update_style" | "require_user_confirmation" | "manual_design_required"), newContent, preserveOriginalStyle, confidence, rationale, requiresConfirmation }], modelUsed } }`.
 - **`POST /api/verification/analyze`** (Module 9 / Stage 7)
   - **Request** (`application/json`): `{ projectId, productName, sku, targetMarket, originalVersionLabel, revisedVersionLabel, instructionVerifications, packagingChecks, manualInterventionItems, unintendedDiffCount }`.
   - **Response (`200`)**: `{ ok: true, data: { executive_assessment, findings, modelUsed } }`.
@@ -414,7 +434,7 @@ All API routes run under Next.js App Router (`app/api/*`). Authentication is cur
 
 ## 8. Database & Persistence Architecture
 
-PackChange AI stores application data locally in the browser using **`localStorage`** (lightweight project metadata) and **7 project-isolated IndexedDB databases**:
+PackChange AI stores application data locally in the browser using **`localStorage`** (lightweight project metadata & editor UI preferences) and **8 project-isolated IndexedDB databases**:
 
 ```mermaid
 erDiagram
@@ -425,19 +445,22 @@ erDiagram
     CHANGE_IMPACTS ||--o{ CLARIFICATIONS : "sourceImpactId"
     CLARIFICATIONS ||--o{ BRIEF_REVISIONS : "sourceFingerprint"
     BRIEF_REVISIONS ||--o{ EDIT_VERSIONS : "revisionId"
+    ARTWORK_ANALYSES ||--o{ EDITABLE_DOCUMENTS : "module3AnalysisId"
+    EDITABLE_DOCUMENTS ||--o{ EDIT_VERSIONS : "linkedEditedPdfId"
     EDIT_VERSIONS ||--o{ VERIFICATIONS : "editId"
     VERIFICATIONS ||--o{ HEATMAP_PAGES : "verificationId"
 ```
 
 | Storage Mechanism | Identifier | Object Stores / Keys | Contents |
 |---|---|---|---|
-| `localStorage` | `packchange_ai_projects_v1`, `packchange_ai_activities_v1` | Key/value JSON | Project metadata (`RevisionProject[]`), completed stage counts, activity feed. |
+| `localStorage` | `packchange_ai_projects_v1`, `packchange_ai_activities_v1`, `packchange_editor_ui_prefs_v1` | Key/value JSON | Project metadata (`RevisionProject[]`), completed stage counts, activity feed, and lightweight editor grid/snap preferences. |
 | **IndexedDB** | `packchange_ai_assets_db` (v1) | `project_assets`, `project_change_requests` | Uploaded original PDF/Excel/EML Blobs (read-only originals) & pasted text. |
 | **IndexedDB** | `packchange_ai_analysis_db` (v1) | `artwork_analyses`, `artwork_rendered_pages` (`by_projectId`) | Detected elements, coordinates, OCR blocks, rendered page PNG Blobs. |
 | **IndexedDB** | `packchange_ai_change_impact_db` (v1) | `change_impact_analyses` | Direct/implied findings, conflicts (`CONF-*`), missing info (`MISS-*`), review decisions. |
 | **IndexedDB** | `packchange_ai_clarifications_db` (v1) | `project_clarifications` | Questions (`CLR-*`), dependency links, answers, validation reports, history. |
 | **IndexedDB** | `packchange_ai_revision_briefs_db` (v1) | `brief_revisions` (`by_project`), `active_project_brief` | Immutable approved snapshots + mutable draft briefs & item `change_history`. |
 | **IndexedDB** | `packchange_ai_artwork_edits_db` (v1) | `edit_versions` (`by_project`), `active_project_edit`, `revised_pdf_blobs`, `revised_rendered_pages` (`by_edit`), `replacement_assets` (`by_project`) | Versioned revised PDF binaries (`v1.1`, `v1.2`), rendered comparison PNGs, user PNG/JPG visual replacements, audit trail. |
+| **IndexedDB** | `packchange_ai_editable_artwork_db` (v1) | `editable_documents` (`by_project`), `active_project_document`, `artwork_assets` (`by_project`), `editing_sessions`, `export_snapshots` (`by_project`) | Versioned structured `EditableArtworkDocument` JSONs, raster backdrop/image/brand-font Blobs, session restore state (page/zoom/pan/selection), SVG/PDF/JSON export snapshots. |
 | **IndexedDB** | `packchange_ai_verification_db` (v1) | `verifications` (`by_project`), `active_project_verification`, `heatmap_pages` (`by_verification`) | QA checks, instruction verification, findings, manual QA reviews, pixel diff heatmap PNGs, sign-off log. |
 
 ---
@@ -472,16 +495,21 @@ npm run lint
 # 3. Production Next.js build (validates Server/Client boundaries & Cache Components)
 npm run build
 
-# 4. Legacy /api/extract-artwork live endpoint smoke test
+# 4. Editable Artwork conversion, studio ops, preservation, SVG/PDF export & Module 8/9 suite
+npm run test:editable-artwork
+
+# 5. Legacy /api/extract-artwork live endpoint smoke test
 # Run `npm run dev` in one terminal, then in another terminal:
 npm run test:extract-artwork
 ```
 
 ### Verified Build & Check Scope
+- `npm run test:editable-artwork` passes (`7/7` test groups: PDF conversion, multi-page/scanned/unsupported regions, editor operations/undo/redo/lock, image replacement, AI planning & versioning, SVG/PDF/JSON exports, and Module 8/9 immutability & QA integration).
 - `npx tsc --noEmit` passes (`exit code 0`).
 - `npm run lint` passes (`exit code 0`).
-- `npm run build` passes (`exit code 0`, generating all `34/34` App Router routes across Static `○`, Partial Prerender `◐`, and Dynamic `ƒ`).
-- **Note**: Live Gemini API integration tests (`npm run test:extract-artwork`) require a running dev/prod server and valid `GEMINI_API_KEY`. Full end-to-end automated Playwright browser UI suites (`@playwright/test`) are not installed in `package.json`; interactive browser IndexedDB, PDF rendering/editing, and canvas drag/zoom flows are tested manually in the UI.
+- `npm run build` passes (`exit code 0`, generating all `35/35` App Router routes across Static `○`, Partial Prerender `◐`, and Dynamic `ƒ`).
+- Production server HTTP checks verified `200 OK` on `/`, `/projects/proj-berry-crunch-q2`, `/projects/proj-berry-crunch-q2/artwork`, `/projects/proj-berry-crunch-q2/artwork-editing?tab=editor`, `/projects/proj-berry-crunch-q2/verification`, and `/api/sample`.
+- **Note**: Live Gemini API integration tests (`npm run test:extract-artwork`) require a running dev/prod server and valid `GEMINI_API_KEY`. Full end-to-end automated Playwright browser UI suites (`@playwright/test`) are not installed in `package.json`; interactive browser IndexedDB, PDF rendering/editing, and canvas drag/zoom flows are tested manually in Chrome.
 
 ---
 

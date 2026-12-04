@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BeforeAfterComparisonViewer } from "@/components/artwork-editing/BeforeAfterComparisonViewer";
 import { RevisedPdfPreviewModal } from "@/components/artwork-editing/RevisedPdfPreviewModal";
+import { InternalArtworkEditor } from "@/components/artwork-editor/InternalArtworkEditor";
 import {
   AlertCircleIcon,
   ArrowRightIcon,
@@ -43,9 +44,11 @@ import { useFullscreenFocus } from "@/lib/use-fullscreen-focus";
 interface ArtworkEditingWorkspaceProps {
   lockedProjectId?: string;
   initialProjectId?: string;
+  initialTab?: EditTab;
+  initialElementId?: string;
 }
 
-type EditTab = "comparison" | "details" | "history";
+type EditTab = "comparison" | "details" | "history" | "editor";
 
 function triggerBlobDownload(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
@@ -76,6 +79,8 @@ function outcomeBadgeClass(status: AppliedInstructionResult["status"]): string {
 export function ArtworkEditingWorkspace({
   lockedProjectId,
   initialProjectId,
+  initialTab,
+  initialElementId,
 }: ArtworkEditingWorkspaceProps) {
   const { projects, isHydrated, getProjectById } = useProjects();
   const [chosenProjectId, setChosenProjectId] = useState(
@@ -111,7 +116,9 @@ export function ArtworkEditingWorkspace({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successToast, setSuccessToast] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<EditTab>("comparison");
+  const [activeTab, setActiveTab] = useState<EditTab>(
+    initialTab ?? "comparison",
+  );
   const [selectedInstructionId, setSelectedInstructionId] = useState<
     string | null
   >(null);
@@ -561,6 +568,25 @@ export function ArtworkEditingWorkspace({
               </>
             )}
 
+            <button
+              type="button"
+              onClick={() =>
+                setActiveTab((prev) =>
+                  prev === "editor" ? "comparison" : "editor",
+                )
+              }
+              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                activeTab === "editor"
+                  ? "border-indigo-600 bg-indigo-600 text-white"
+                  : "border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+              }`}
+            >
+              <LayersIcon className="h-3.5 w-3.5" />
+              {activeTab === "editor"
+                ? "Back to Automated PDF Mode"
+                : "Open Internal Artwork Editor"}
+            </button>
+
             {isProcessing ? (
               <button
                 type="button"
@@ -633,7 +659,25 @@ export function ArtworkEditingWorkspace({
         </div>
       )}
 
-      {isLoadingProject ? (
+      {activeTab === "editor" ? (
+        <InternalArtworkEditor
+          project={project}
+          artworkAsset={prereq?.artworkAsset ?? null}
+          module3Analysis={prereq?.artworkAnalysis ?? null}
+          originalRenderedPages={prereq?.originalRenderedPages ?? []}
+          approvedBrief={prereq?.approvedBrief ?? null}
+          initialElementId={initialElementId}
+          onSyncedPdfVersion={() => {
+            void loadWorkspace(project.id).then((state) => {
+              setPrereq(state.pCheck);
+              setActiveEdit(state.loadedEdits.activeEdit);
+              setHistory(state.loadedEdits.history);
+              setViewedEditId(state.targetEditId);
+              setRevisedRenderedPages(state.revPages);
+            });
+          }}
+        />
+      ) : isLoadingProject ? (
         <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-xs text-slate-500">
           Loading Automated PDF Editing workspace...
         </div>
@@ -807,6 +851,7 @@ export function ArtworkEditingWorkspace({
                   `Applied & Manual Changes (${viewedEdit.results.length})`,
                 ],
                 ["history", `Versions & Audit Log (${history.length})`],
+                ["editor", "Internal Artwork Editor (Studio)"],
               ] as [EditTab, string][]
             ).map(([k, label]) => (
               <button

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
  * Handles Escape-to-exit keyboard shortcut and locks background document scrolling
  * while active, restoring prior overflow state cleanly on exit or unmount.
  */
-export function useFullscreenFocus(initialOpen = false) {
+export function useFullscreenFocus(initialOpen = false, closeOnEscape = true) {
   const [isFullScreen, setIsFullScreen] = useState(initialOpen);
 
   const enterFullScreen = useCallback(() => setIsFullScreen(true), []);
@@ -24,7 +24,7 @@ export function useFullscreenFocus(initialOpen = false) {
     document.body.style.overflow = "hidden";
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (closeOnEscape && event.key === "Escape") {
         event.preventDefault();
         setIsFullScreen(false);
       }
@@ -35,7 +35,7 @@ export function useFullscreenFocus(initialOpen = false) {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isFullScreen]);
+  }, [isFullScreen, closeOnEscape]);
 
   return {
     isFullScreen,

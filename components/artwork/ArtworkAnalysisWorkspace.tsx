@@ -799,6 +799,11 @@ export function ArtworkAnalysisWorkspace({
                   onUpdateStatus={(elementId, status, note) => {
                     void handleUpdateReviewStatus(elementId, status, note);
                   }}
+                  editElementHref={
+                    project && selectedElement
+                      ? `/projects/${project.id}/artwork-editing?tab=editor&elementId=${encodeURIComponent(selectedElement.id)}`
+                      : undefined
+                  }
                   isFullScreen={isFullScreen}
                 />
               )}
